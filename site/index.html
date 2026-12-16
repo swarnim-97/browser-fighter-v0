@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Clash · Dusk Dojo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game" class="home">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="arena" aria-label="3D dojo and fighters"></canvas>
+  <div class="vignette"></div><div id="sparks"></div>
+  <header>
+    <div class="brand"><svg viewBox="0 0 44 40" fill="currentColor"><path d="M1 1Q22 7 43 1L40 9H4ZM0 14H44V18H0ZM10 9H16L14 38H7ZM28 9H34L37 38H30ZM19 9H25V14H19Z"/></svg>DUSK DOJO</div>
+    <div class="options">
+      <button id="sound" aria-label="Mute (V)" title="Mute · V">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path fill="currentColor" d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path id="cross" d="M15 9L22 16M22 9L15 16"/></svg>
+      </button>
+      <input type="range" id="volume" min="0" max="100" value="45" aria-label="Master volume" title="Volume · minus / plus">
+      <button id="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5H22V19H2ZM5 9H7M9 9H11M13 9H15M17 9H19M5 12H7M9 12H11M13 12H15M17 12H19M8 15H16"/></svg>Moves <kbd>M</kbd></button>
+    </div>
+  </header>
+  <section id="intro">
+    <h1 aria-label="Ember Clash"><svg id="word" viewBox="-10 -5 744 131" role="img" aria-label="Ember Clash">
+      <defs>
+        <linearGradient id="ember" x2="0" y2="1"><stop stop-color="#fffdf1"/><stop offset="1" stop-color="#ffdfa8"/></linearGradient>
+        <linearGradient id="clash" x2="0" y2="1"><stop stop-color="#ff7234"/><stop offset="1" stop-color="#fa2916"/></linearGradient>
+        <g id="letters" fill-rule="evenodd">
+          <path id="first" d="M0 0H58V22H25V40H51V60H25V80H58V102H0Z
+          M64 0H93L104 45L115 0H144V102H121V49L109 96H98L87 49V102H64Z
+          M151 0H203L215 12V42L207 50L216 59V90L204 102H151ZM176 20V40H191V20ZM176 60V82H191V60Z
+          M223 0H281V22H248V40H274V60H248V80H281V102H223Z
+          M288 0H341L353 12V52L342 63L358 103H330L317 66H313V102H288ZM313 21V45H328V21Z"/>
+          <path id="second" d="M381 0H423L435 12V34H409V22H394V80H409V67H435V90L423 102H381L369 90V12Z
+          M442 0H468V80H498V102H442Z
+          M515 0H555L571 102H545L543 84H526L524 102H499ZM534 19L528 64H541Z
+          M584 0H625L637 12V32H612V21H597V36L637 55V90L625 102H584L572 90V69H597V81H612V67L572 48V12Z
+          M644 0H670V39H686V0H712V102H686V61H670V102H644Z"/>
+        </g>
+      </defs>
+      <g transform="translate(19 5) skewX(-12)">
+        <use href="#letters" stroke="#260f17" stroke-width="10" stroke-linejoin="bevel" transform="translate(0 6)"/>
+        <use href="#letters" stroke="#260f17" stroke-width="7" stroke-linejoin="bevel"/>
+        <use href="#first" fill="url(#ember)"/><use href="#second" fill="url(#clash)"/>
+      </g>
+    </svg></h1>
+    <div class="tag"><i></i>ARCADE DUEL<i></i></div>
+  </section>
+  <section id="start"><button class="primary" id="play"><b>Play computer</b><kbd>Enter ↵</kbd></button></section>
+  <section id="hud" hidden>
+    <div class="player red"><div class="name">Player 1 <em></em></div><div class="bar"><i></i></div><div class="pips"><i></i><i></i></div><small></small></div>
+    <div id="clock"><b>60</b><span>Round 1</span></div>
+    <div class="player blue"><div class="name">CPU <em></em></div><div class="bar"><i></i></div><div class="pips"><i></i><i></i></div><small></small></div>
+  </section>
+  <div id="banner" hidden></div>
+  <footer>
+    <div><kbd>←</kbd><kbd>→</kbd> Move</div>
+    <div><kbd>↑</kbd><kbd>↓</kbd> Jump / Crouch</div>
+    <div><kbd>A</kbd><kbd>S</kbd> Punch</div>
+    <div><kbd>Z</kbd><kbd>X</kbd> Kick</div>
+    <div id="pauseHint"><kbd>Esc</kbd> Pause</div>
+  </footer>
+  <section id="modal" hidden>
+    <div class="panel" id="menu">
+      <div class="tag" id="eyebrow"></div>
+      <h2 id="outcome"></h2>
+      <button id="again" class="primary"></button>
+      <button id="home">Return home <kbd>H</kbd></button>
+    </div>
+    <div class="panel" id="guide" hidden>
+      <div class="row"><h2>Move list</h2><button id="close">Close <kbd>Esc</kbd></button></div>
+      <div class="scroll" tabindex="0">
+        <p><strong>A S Z X</strong> map to <strong>1 2 3 4</strong>. Forward (f) and back (b) follow your opponent. Use ↑ for up (u) and ↓ for down (d). A slash means diagonal, + means together, commas separate presses. N means neutral. FC starts crouched.</p>
+        <p>Double tap forward or back to dash. Tap ↑ or ↓ briefly to sidestep. Hold ↑ to jump. Stand still or move back to guard high and mid strikes. Hold down-back to guard lows. Duck to avoid highs and standing throws.</p>
+        <p>qcf = d, d/f, f &nbsp;·&nbsp; qcb = d, d/b, b. Press all four buttons to charge. Start a string within 20 ticks per input. Break a throw within 12 ticks. Hit values marked * use prototype defaults.</p>
+        <table><thead><tr><th>Command</th><th>Impact</th><th>Damage</th></tr></thead><tbody id="rows"></tbody></table>
+        <p>Side throws from the left or right deal 45 or 40. Break with 1 or 2 respectively. Rear throws deal 50. Sway sweep deals 15 alone or 12 when the next strike is queued at contact.</p>
+        <p>Press V to mute, − / + for volume. Escape pauses or resumes. First to two wins, 60 seconds per round. Tied rounds award no points.</p>
+      </div>
+    </div>
+  </section>
+  <div id="error" hidden></div>
+</main>
+<script src="vendor/babylon.js"></script><script src="combat.js"></script><script src="audio.js"></script><script src="stage.js"></script><script src="game.js"></script>
+</body></html>
