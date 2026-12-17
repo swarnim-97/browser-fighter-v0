@@ -1,17 +1,30 @@
 # Ember Clash · Browser Fighter v0
 
-A local, single-player Babylon.js fighting prototype for desktop Chrome. One original low-poly martial artist appears twice, in red and blue. The match runs entirely in the tab. The gameplay brief and the later decisions about disputed entries take precedence over the earlier online notes.
+A local, single-player Babylon.js fighting prototype for desktop and touch browsers with WebGL. One original low-poly martial artist appears twice, in red and blue. The match runs entirely in the tab. The gameplay brief and the later decisions about disputed entries take precedence over the earlier online notes.
 
 ![Chrome gameplay](tests/fight.png)
 
 ## Run locally
 
 1. Open Chrome with WebGL enabled. Press Command-O on macOS or Ctrl-O on Windows and select `site/index.html`. Keep the other files under `site/` alongside it.
-2. Press Enter to play against the computer. The first Play action enables the Web Audio mixer. Press M for the move list and Escape to close it.
+2. Tap Play computer or press Enter. The first Play action enables audio. Tap Moves or press M to view the move list.
 3. Win two rounds to win the match. Each round starts at 144 HP and lasts up to 60 seconds. A double KO or tied timeout awards neither side a point. The next round or final result follows after three seconds.
-4. Enter rematches from results. H returns home from results or pause. Leaving the window pauses play and clears the held controls.
+4. Tap Rematch or press Enter from results. Tap Return home or press H from results or pause. Leaving the window pauses play and clears the held controls.
 
 No dependency installation, build command, server, network connection or account is required. Only the tests use Node. The browser runtime is bundled locally.
+
+## Touch controls
+
+Open the game in a browser tab on a phone. For phone testing across your local network, serve only `site/` with a static server on a trusted network and open that server’s address. A desktop file URL is local to that computer.
+
+After Play, touch devices show an eight-way pad on the left and attack buttons on the right. Either orientation works. Landscape leaves more horizontal space between the controls.
+
+- Hold left or right to walk, double tap to dash, and slide diagonally for combined directions. Hold up to jump or down to crouch. A brief up/down tap sidesteps. Release the pad for neutral guard or hold down-back for low guard.
+- Tap **1 / 2** for left / right punches and **3 / 4** for left / right kicks. Hold down and tap **4** for a low kick. Tap **1**, then **2** for a two-punch string.
+- At close range touch **1 + 3** or **2 + 4** together to throw. Break with **1** or **2** respectively. The same input windows apply to keyboard and touch.
+- Tap the pause icon, then Resume or Return home. Opening Moves suspends combat while you read. Changing orientation clears held touches.
+
+[Portrait screenshot](tests/touch-portrait.png) · [Landscape screenshot](tests/touch-landscape.png)
 
 ## Keyboard
 
@@ -41,10 +54,12 @@ From this folder, using an existing Node installation (tested with Node 24) and 
 node tests/check.js
 node tests/audio.js
 node tests/chrome.mjs --screenshots
+node tests/chrome.mjs --mobile --screenshots
 ```
 
 The Chrome runner checks the standard macOS application, the local Puppeteer Chrome for Testing cache and common Linux paths. For other locations set `CHROME` to the executable path. It uses a private DevTools pipe, a fresh profile under tests and software WebGL for the local files only. It removes its own profile on exit. Omit `--screenshots` to avoid replacing [home](tests/home.png), [gameplay](tests/fight.png) and [results](tests/result.png).
 
+- The `--mobile` run includes the desktop suite, then enables Chrome touch emulation with the iPhone 16 viewport (393 × 852 and 852 × 393 at 3×). It also checks smaller layouts and reduced browser height. With `--screenshots` it writes only the touch screenshots. It uses DevTools touch events for navigation, movement and attacks. For exact combo and damage checks it manually advances the simulation with the CPU disabled in the disposable test tab. The game itself always uses the CPU. This does not verify physical iPhone Safari, browser edge gestures or real device performance.
 - The shared combat suite replays every enabled row on both sides, checks command selection, level, damage data and animation mapping, and exercises collision, throws, guard, timing, rolls, CPU observation and probabilities, round outcomes and complete seeded matches. Replays compare the engine with the catalog. Independent checks cover selected reference entries and actual damage, not a second independent transcription of every row.
 - P2 exists only in the tests. I/J/K/L correspond to up/left/down/right and T/Y/G/H to 1/2/3/4. The test invokes the same keyboard decoder for these bindings. The shipped game always runs one human against the CPU.
 - Audio tests check the generated samples, levels, lengths and loop. The Chrome test checks WebGL, the shared suite, view projection, keyboard interaction, audio state, blur, UI transitions, a scripted winning result, rematch and an accelerated CPU win. Some cases deliberately set tick, position or health to reach boundary conditions.
@@ -54,7 +69,7 @@ The Chrome runner checks the standard macOS application, the local Puppeteer Chr
 
 - `site/combat.js` holds the move catalog, fixed-tick simulation, collision, CPU and clip selector. Combat runs at 60 Hz using an accumulator with a 250 ms catch-up cap per frame. Elapsed time beyond that cap is discarded after severe stalls. Active attacks lock their facing. Free fighters track one another.
 - The CPU sees a delayed snapshot of opponent position and action, first at tick 12, then decides every 24 ticks if free. Busy opportunities are skipped. At more than two units the weights are 70/10/10/10 for approach, dash, step and idle. At or below two units they are 45/20/10/15/5/5 for attack, guard, crouch guard, retreat, step and idle. The seven specified attacks have equal weight. Plans use the normal input decoder and combat rules. Neutral guard and idle have the same defensive effect. The CPU never reads keyboard state.
-- `site/stage.js` builds the original faceted mesh, articulated poses, shadows, arena floor, mountain and temple backdrop, and perspective tracking camera. The visible circle has radius six. The floor extends beyond it for composition. `index.html` and `style.css` contain the original vector lettering and interface. `game.js` connects the controls, clock, HUD and effects.
+- `site/stage.js` builds the original faceted mesh, articulated poses, shadows, arena floor, mountain and temple backdrop, and perspective tracking camera. The visible circle has radius six. The floor extends beyond it for composition. `index.html` and `style.css` contain the original vector lettering and interface. `game.js` connects the controls, clock, HUD and effects. `touch.js` tracks each finger and feeds the keyboard decoder. `touch.css` places the controls and accommodates mobile safe areas.
 - `site/audio.js` synthesizes the sound effects and a 138 BPM, 32-beat electronic loop locally. No samples, commercial game artwork, extracted clips, remote fonts or music files are used.
 - The only external runtime is [Babylon.js 9.40.0](https://www.npmjs.com/package/babylonjs/v/9.40.0). Its unchanged browser bundle, [Apache license](site/vendor/license.md) and [notice](site/vendor/NOTICE.md) are under `site/vendor/`. Bundle SHA-256 is `d252dd1d16e568d1194273179c227341c602e5be3536eb84e118b160d72883a0`.
 

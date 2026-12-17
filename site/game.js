@@ -2,12 +2,13 @@
 const Game=(()=>{
   const $=id=>document.getElementById(id), show=(id,on)=>$(id).hidden=!on;
   const mixer=new Sound.Mixer(),held=new Set(),pressed=new Set();
+  const touch=createTouchControls($('touchControls'));
   const players=[...document.querySelectorAll('.player')];
   let state='home',guide=false,match=new Combat.Match(),stage,time=0;
   let last=performance.now(),bank=0;
   const notes=['',''],expires=[0,0];
   function clear(){
-    held.clear();pressed.clear();match.fighters.forEach(Combat.clearInput);
+    held.clear();pressed.clear();touch.clear();match.fighters.forEach(Combat.clearInput);
   }
   function burst(e){
     const p=match.fighters[e.side];
@@ -25,6 +26,7 @@ const Game=(()=>{
     const home=state==='home',modal=guide||state==='paused'||state==='result';
     $('game').classList.toggle('home',home);
     show('start',home);show('intro',home);show('hud',!home);
+    show('touchControls',state==='fight'&&!guide);show('pause',state==='fight'&&!guide);
     show('modal',modal);show('guide',guide);show('menu',!guide);
     if(modal&&!guide){
       const paused=state==='paused';
@@ -60,7 +62,7 @@ const Game=(()=>{
     if(guide)return toggleGuide();
     if(state==='paused')pause();else if(state!=='fight')start();
   }
-  $('again').onclick=activate;$('play').onclick=start;$('home').onclick=home;
+  $('pause').onclick=pause;$('again').onclick=activate;$('play').onclick=start;$('home').onclick=home;
   $('help').onclick=toggleGuide;$('close').onclick=toggleGuide;
   $('sound').onclick=mute;$('volume').oninput=e=>{mixer.volume=e.target.value/100;mixer.muted=false;volume()};
   window.addEventListener('keydown',e=>{
@@ -109,6 +111,7 @@ const Game=(()=>{
     // to world-relative inputs even after the fighters circle past 90 degrees.
     const [p,q]=match.fighters,sign=Math.sign(q.x-p.x)||p.face;
     const sampled=new Set([...held,...pressed]);
+    touch.sample(sampled,pressed);
     const keys=Combat.keys(sampled,pressed);
     keys.x*=sign;
     keys.depth=sign;
@@ -131,7 +134,7 @@ const Game=(()=>{
     let changed=false;
     while(bank>=1000/60){bank-=1000/60;tick();changed=true}
     if(changed&&state==='fight'&&!guide)hud();
-    stage.render(match,time,state==='home');
+    stage.render(match,time,state==='home',touch.stageWidth);
     requestAnimationFrame(frame);
   }
   function setup(){
@@ -147,7 +150,8 @@ const Game=(()=>{
       s.style.cssText='left:'+Math.random()*96+'%;top:'+(50+Math.random()*50)+'%;animation-duration:'+(3+Math.random()*7)+'s;animation-delay:-'+Math.random()*12+'s';
       $('sparks').append(s);
     }
-    paintDojo($('sky'));stage=buildStage($('arena'));refresh();requestAnimationFrame(frame);
+    new ResizeObserver(()=>paintDojo($('sky'))).observe($('sky'));
+    stage=buildStage($('arena'));refresh();requestAnimationFrame(frame);
   }
   try{setup()}catch(e){show('error',true);$('error').textContent='Unable to start the dojo. Check Chrome WebGL support. '+e.message;throw e}
   return {get match(){return match},get state(){return state},get guide(){return guide},stage,mixer,tick,hud};

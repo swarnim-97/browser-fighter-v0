@@ -1,0 +1,144 @@
+/* Show a gamepad only on touch-capable devices. Keep mouse/keyboard UI intact. */
+.touchOnly, #touchControls, .touch footer, .touch kbd, .touch .keyboardOnly {display:none}
+.touch .touchOnly {display:block}
+.touch {
+  --edge-left:max(4vw, env(safe-area-inset-left));
+  --edge-right:max(4vw, env(safe-area-inset-right));
+  --head:max(8px, env(safe-area-inset-top));
+  --foot:max(16px, env(safe-area-inset-bottom));
+  --pad:clamp(132px, min(43vw, 33vh), 205px);
+  height:100dvh;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none;
+}
+.touch button {touch-action:manipulation}
+.touch header {left:var(--edge-left);right:var(--edge-right);top:var(--head)}
+.touch .options {gap:6px}
+.touch #sound,.touch #pause,.touch #help,.touch #close {display:flex;min-height:44px;min-width:44px}
+.touch #sound svg,.touch #pause svg {width:22px}
+.touch #help,.touch #pause,.touch #close {
+  background:#180f1bbc;border:1px solid #ffdeb563;border-radius:9px;
+  font-size:14px;padding:0 10px;gap:.45em;
+}
+.touch #volume {width:clamp(58px,12vw,105px);height:32px;margin:0}
+.touch .primary {min-height:50px;font-size:14px}
+.touch #home {min-height:44px;font-size:15px}
+.touch #modal {padding:var(--head) var(--edge-right) var(--foot) var(--edge-left)}
+.touch .panel {max-width:100%;padding:16px 20px}
+.touch #guide {font-size:14px;width:min(48em,calc(100vw - var(--edge-left) - var(--edge-right)))}
+.touch .scroll {max-height:calc(100dvh - var(--head) - var(--foot) - 114px);touch-action:pan-y;overscroll-behavior:contain}
+.touch table {table-layout:fixed;overflow-wrap:anywhere}
+.touch #start {bottom:max(8%,calc(var(--foot) + 11px))}
+.touch #hud {top:calc(var(--head) + 56px);left:var(--edge-left);right:var(--edge-right);grid-template-columns:1fr 66px 1fr}
+.touch .player {min-width:0}
+.touch .player small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch #clock b {font-size:36px;-webkit-text-stroke:1px #241221}
+.touch #clock span {font-size:10px}
+.touch #banner {z-index:1}
+.touch #touchControls {
+  position:absolute;z-index:2;bottom:var(--foot);
+  left:var(--edge-left);right:var(--edge-right);
+  display:flex;align-items:center;justify-content:space-between;
+  pointer-events:none;touch-action:none;
+  -webkit-touch-callout:none;
+}
+#pad,#attacks {
+  width:var(--pad);height:var(--pad);position:relative;
+  pointer-events:auto;touch-action:none;
+}
+#touchControls button {
+  padding:0;touch-action:none;color:#ffefd3;
+  box-shadow:inset 0 1px 1px #fff6,0 3px 0 #100c16ac,0 4px 12px #1007145c;
+  border:1px solid #ffe4bc77;
+}
+#touchControls button.down {
+  background:#ff632e;color:#fff;box-shadow:inset 0 -3px 5px #ae2b15,0 0 18px #ff612d88;
+  border-color:#ffdfa5;
+}
+#pad {
+  border-radius:50%;
+  background:radial-gradient(circle,#241625ed 13%,#241625aa 14%,#110d19bd 65%,#281d2966 66%);
+  border:1px solid #ffcf9259;
+  box-shadow:inset 0 0 0 4px #21132266,0 7px 16px #10091859;
+}
+#pad button {
+  width:32%;height:32%;position:absolute;border-radius:33%;
+  background:linear-gradient(#52404bef,#271d2bed);
+}
+#pad button:before {
+  content:"";width:23%;height:23%;
+  border:solid currentColor;border-width:4px 4px 0 0;
+  transform:rotate(var(--angle));border-radius:2px;
+}
+#pad [data-code="ArrowUp"] {left:34%;top:1%;--angle:-45deg}
+#pad [data-code="ArrowDown"] {left:34%;bottom:1%;--angle:135deg}
+#pad [data-code="ArrowLeft"] {top:34%;left:1%;--angle:-135deg}
+#pad [data-code="ArrowRight"] {top:34%;right:1%;--angle:45deg}
+#pad i {
+  position:absolute;left:42%;top:42%;width:16%;height:16%;border-radius:50%;
+  border:2px solid #ffbd8077;background:#271929;box-shadow:inset 0 3px 7px #0d0713;
+}
+#attacks {display:grid;grid-template-columns:1fr 1fr;gap:6%;grid-template-rows:1fr 1fr}
+#attacks button {
+  flex-direction:column;gap:2px;border-radius:50%;text-transform:uppercase;
+  font-size:clamp(10px,calc(var(--pad) * .065),13px);letter-spacing:.02em;
+  background:linear-gradient(150deg,#cc4926f5,#751b22eb);
+  text-shadow:0 1px 2px #210e1f99;
+}
+#attacks button:nth-child(n+3):not(.down) {background:linear-gradient(150deg,#485684f2,#23213df5)}
+#attacks b {font-weight:1000;font-style:italic;font-size:2.25em;line-height:1}
+
+@media (orientation:portrait) {
+  .touch {--pad:clamp(140px,min(43vw,27vh),215px);--foot:max(6dvh,calc(env(safe-area-inset-bottom) + 12px))}
+  .touch:not(.home) #sky,.touch:not(.home) #arena {height:calc(100% - var(--pad) - var(--foot) + 6vh)}
+  .touch #sky {width:158%;left:-29%}
+  .touch:not(.home) .vignette {
+    background:linear-gradient(#160e21bb,transparent 31%,transparent 51%,#180f1a66 62%,#160f19 77%),
+      radial-gradient(ellipse at center,transparent 46%,#0c07145c);
+  }
+  .touch #intro {top:calc(15% + var(--head))}
+  .touch #start {bottom:max(17%,calc(var(--foot) + 20px))}
+  .touch #word {width:100%}
+  .touch .name {font-size:14px;gap:5px}
+  .touch .name em {font-size:11px}
+  .touch .bar {height:15px}
+  .touch #banner {top:29%}
+  .touch .brand {gap:6px;letter-spacing:.08em}
+  .touch .brand svg {width:25px}
+  .touch #help svg {display:none}
+  .touch .options {gap:4px}
+  .touch #guide {padding:13px;font-size:13px}
+  .touch th,.touch td {padding:.45em .25em}
+}
+@media (orientation:portrait) and (max-width:370px) {
+  .touch .brand {font-size:0}
+  .touch .name {font-size:12px}
+  .touch #hud {grid-template-columns:1fr 54px 1fr}
+}
+@media (orientation:landscape) {
+  .touch {--pad:clamp(140px,min(20vw,41vh),210px)}
+  .touch:not(.home) .brand {display:none}
+  .touch:not(.home) header {justify-content:center;top:env(safe-area-inset-top)}
+  .touch:not(.home) #hud {top:calc(env(safe-area-inset-top) + 14px);grid-template-columns:1fr clamp(250px,34vw,310px) 1fr}
+  .touch #clock {padding-top:33px}
+  .touch #hud .bar {height:14px}
+  .touch #hud .name {font-size:14px}
+  .touch #banner {top:38%}
+  .touch #intro {top:14%}
+  .touch h1 {width:min(58vw,92vh)}
+  .touch #start {bottom:max(6%,var(--foot))}
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .touch #sound,.touch #help,.touch #pause {min-width:40px;padding:0 7px}
+  .touch #help svg {display:none}
+  .touch #volume {width:66px}
+  .touch #clock b {font-size:30px}
+  .touch #clock {padding-top:30px}
+  .touch .primary {min-height:43px;font-size:12px}
+  .touch #touchControls {bottom:max(9px,env(safe-area-inset-bottom))}
+  .touch #hud .pips {margin:4px}
+  .touch #menu {padding:10px}
+  .touch #home {margin-top:8px}
+  .touch #intro {top:15%}
+}

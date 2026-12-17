@@ -40,12 +40,22 @@ async function js(expression){
   return r.result.value;
 }
 async function check(expr){
-  if(!await js(expr))throw Error('Chrome check failed: '+expr+' '+JSON.stringify(errors));
+  if(!await js(expr)){
+    const details=await js("({state:Game.state,tick:Game.match.tick,pose:Game.match.fighters[0].pose,history:Game.match.fighters[0].history.slice(-6),held:[...document.querySelectorAll('.down')].map(b=>b.dataset.code)})");
+    throw Error('Chrome check failed: '+expr+' '+JSON.stringify({details,errors}));
+  }
+}
+async function ready(expression){
+  for(let i=0;i<100;i++){
+    if(await js(expression))return;
+    await sleep(100);
+  }
+  await check(expression);
 }
 async function key(code,type='keyDown'){await send('Input.dispatchKeyEvent',{type,code,key:code.replace('Key','')})}
 async function tap(code){await key(code);await key(code,'keyUp')}
 async function snap(name){
-  if(!process.argv.includes('--screenshots'))return;
+  if(!process.argv.includes('--screenshots') || (process.argv.includes('--mobile') && !name.startsWith('touch-')))return;
   const {data}=await send('Page.captureScreenshot',{format:'png'});
   writeFileSync(join(here,name+'.png'),Buffer.from(data,'base64'));
 }
@@ -61,8 +71,9 @@ try{
   await check("Game.state==='home' && Game.stage.scene.getFrameId()>1");
   await snap('home');
   console.log('Browser combat assertions:',await js(readFileSync(join(here,'check.js'),'utf8')+'\ncheckCombat(Combat)'));
-  await tap('Enter');await sleep(500);
-  await check("Game.state==='fight' && Game.match.tick>0 && Game.mixer.playing && Game.mixer.ctx.state==='running'");
+  await check("getComputedStyle(document.querySelector('#touchControls')).display==='none'");
+  await tap('Enter');
+  await ready("Game.state==='fight' && Game.match.tick>0 && Game.mixer.playing && Game.mixer.ctx.state==='running'");
   await js('while(Game.match.tick<56)Game.tick()');await sleep(220);await snap('fight');
   await js("Game.match.reset();Game.match.fighters[0].x=0;Game.match.fighters[1].x=1");
   await tap('KeyA');await js("for(let i=0;i<14;i++)Game.tick()");
@@ -103,6 +114,10 @@ try{
   await tap('Enter');
   await tap('Escape');await tap('KeyH');await check("Game.state==='home'");
   await check("Object.keys(Sound.cues).every(k=>Game.mixer.buffers[k].duration>0)");
+  if(process.argv.includes('--mobile')){
+    const {testMobile}=await import('./mobile.mjs');
+    await testMobile({send,js,check,ready,snap,url:new URL('../site/index.html',import.meta.url).href});
+  }
   if(errors.length)throw Error(errors.join('\n'));
   console.log('PASS: Chrome WebGL, CPU, keyboard, audio, focus, round reset, result and rematch');
 }finally{

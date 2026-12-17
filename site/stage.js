@@ -1,8 +1,9 @@
 'use strict';
-// Original painted backdrop. Draw once at a fixed virtual resolution.
+// Original painted backdrop. Redraw when its displayed aspect ratio changes.
 function paintDojo(canvas) {
   canvas.width=1920; canvas.height=1080;
   const c=canvas.getContext('2d');
+  const aspect=(canvas.clientWidth/canvas.clientHeight)/(1920/1080);
   let seed=73;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -21,7 +22,9 @@ function paintDojo(canvas) {
   const halo=c.createRadialGradient(960,435,94,960,435,650);
   halo.addColorStop(0,'#ffefae');halo.addColorStop(.37,'#ffb15d99');halo.addColorStop(1,'#ffd06800');
   rect(0,0,1920,900,halo);
-  oval(960,438,149,149,'#fff4bb');
+  // Compensate for the backdrop stretching across tall mobile screens.
+  const radius=149/Math.sqrt(aspect);
+  oval(960,438,radius,radius*aspect,'#fff4bb');
   for(let i=0;i<64;i++){
     const x=rand()*2100-220,y=rand()*390+80,w=50+rand()*350;
     poly([[x,y],[x+w*.53,y-rand()*10],[x+w,y+1],[x+w*.28,y+4]],'#ffe0a32b');
@@ -35,7 +38,7 @@ function paintDojo(canvas) {
     pts.push([1940,850]);poly(pts,gradient(base-140,260,[['#cb6e5c','#fdb275'],['#99495a','#fc985e'],['#613449','#d46a50']][i]));
   }
   function temple(x,y,s,col) {
-    c.save();c.translate(x,y);c.scale(s,s);
+    c.save();c.translate(x,y);c.scale(s/Math.sqrt(aspect),s*Math.sqrt(aspect));
     rect(-3,-245,6,240,col);
     for(let i=0;i<5;i++){
       const w=48+i*9,h=-186+i*42;
@@ -65,7 +68,7 @@ function paintDojo(canvas) {
     rect(x-12,562,24,100,'#341a25');rect(x-16,558,32,8,'#180f1c');rect(x-13,567,26,6,'#ba593a');
   }
   function lamp(x,y,s){
-    c.save();c.translate(x,y);c.scale(s,s);
+    c.save();c.translate(x,y);c.scale(s/Math.sqrt(aspect),s*Math.sqrt(aspect));
     rect(-3,-600,6,600,'#24121d');
     const glow=c.createRadialGradient(0,0,10,0,0,140);
     glow.addColorStop(0,'#ff7721aa');glow.addColorStop(1,'#ff631100');
@@ -340,7 +343,7 @@ function buildStage(canvas) {
   }
   const actors=[rig(0),rig(1)];
   let yaw=0;
-  function render(match,t,home){
+  function render(match,t,home,stageWidth=1){
     const [a,b]=match.fighters,mid=vec((a.x+b.x)*.5,0,(a.z+b.z)*.5);
     const dx=b.x-a.x,dz=b.z-a.z;
     const ratio=engine.getAspectRatio(camera);
@@ -350,14 +353,17 @@ function buildStage(canvas) {
     while(desired-yaw<-Math.PI)desired+=2*Math.PI;
     yaw=home?0:yaw+(desired-yaw)*.13;
     const lift=home?0:Math.max(a.y,b.y);
-    const dist=Math.max(home?5.14:4.4+1.32*lift,(range+2.65)/(.81*ratio));
+    const framing=stageWidth<1 ? (range+1.05)/(.85*ratio*stageWidth)
+      : (range+(ratio<1?2.1:2.65))/(.81*ratio);
+    const dist=Math.max(home?5.14:4.4+1.32*lift,framing);
     const height=home?1.202:1.03+.48*lift;
     camera.position.set(mid.x+Math.sin(yaw)*dist,1.34+Math.max(0,dist-5)*.17,mid.z-Math.cos(yaw)*dist);
     camera.setTarget(vec(mid.x,height,mid.z));
     actors.forEach((update,i)=>update(match.fighters[i],t,home,180-match.wait));
     scene.render();
   }
-  window.addEventListener('resize',()=>engine.resize());
+  // The touch layout can resize the stage independently of the window.
+  new ResizeObserver(()=>engine.resize()).observe(canvas);
   function project(x,y,z){
     const viewport=camera.viewport.toGlobal(canvas.clientWidth,canvas.clientHeight);
     return V.Project(vec(x,y,z),B.Matrix.Identity(),scene.getTransformMatrix(),viewport);
