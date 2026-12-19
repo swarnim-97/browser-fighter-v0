@@ -191,87 +191,30 @@ function buildStage(canvas) {
     Object.assign(data,{positions,indices,normals});data.applyToMesh(mesh);
     mesh.convertToFlatShadedMesh();return link(mesh,parent,0,0,0,col);
   }
-  const black='#151424',ink='#252033',gold='#ffac36',cream='#ffe5b6',skin='#be6841',light='#e6945b';
-  function rig(index){
-    const suit=index?'#1752cf':'#cc1d28',bright=index?'#439aff':'#ff4930',dark=index?'#122b73':'#78152a';
+  const shadows=[0,1].map(()=>{
+    const mesh=B.MeshBuilder.CreateGround('shadow',{width:1.75,height:.82},scene);
+    haze(mesh,'16,6,16',[[0,.85],[.55,.61],[1,0]]);
+    return mesh;
+  });
+  function rig(index,profile){
+    const {id,shoulder:width,base,stance,beat}=profile;
     const root=node(null),body=node(root),head=node(body,.025,.593),belt=node(root);
-    const shadow=B.MeshBuilder.CreateGround('shadow',{width:1.75,height:.82},scene);
-    haze(shadow,'16,6,16',[[0,.85],[.55,.61],[1,0]]);
-    shape(body,[[-.08,.17,.17],[.17,.145,.19],[.4,.21,.31],[.51,.164,.29],[.55,.123,.17]],suit);
-    shape(body,[[.24,.166,.043,.02],[.46,.205,.15,.015],[.54,.13,.13]],skin);
-    shape(body,[[.43,.115],[.69,.117]],skin);
-    for(const s of [-1,1]){
-      const lapel=box(body,.176,.315,s*.095,.055,.49,.075,black,-.07);lapel.rotation.x=s*.40;
-      const line=box(body,.205,.323,s*.112,.009,.44,.015,gold,-.07);line.rotation.x=s*.4;
-      box(body,-.165,.318,s*.122,.05,.44,.065,dark,.05).rotation.x=s*.29;
+    root.name='fighter-'+index+'-'+id;
+    const shadow=shadows[index];
+    function segment(profile,color,n){
+      const m=shape(root,profile,color,n);
+      m.rotationQuaternion=new B.Quaternion();
+      return m;
     }
-    shape(belt,[[-.05,.196,.211],[.06,.194,.215]],black);
-    shape(belt,[[.026,.2,.215],[.039,.2,.215]],gold);
-    box(belt,.19,0,0,.081,.096,.116,ink);
-    for(const s of [-1,1]){
-      const tail=box(belt,.214,-.14,s*.076,.044,.32,.064,black,.12);tail.rotation.x=-s*.46;
-      box(tail,0,-.115,0,.048,.017,.07,gold);
-    }
-    // Open face, swept angular crest and individual locks with two-tone tips.
-    const honey='#d98518',blond='#f9ae22',shine='#ffd454',brow='#71351b';
-    shape(head,[[-.076,.109,.086,.053],[-.025,.152,.129,.024],[.065,.164,.146,.006],[.179,.17,.154],[.258,.132,.126]],light,10);
-    // Close-cropped sides form the base under the windswept crown.
-    shape(head,[[.006,.066,.115,-.115],[.116,.142,.155,-.053],[.216,.182,.165,-.024],[.271,.15,.126,-.033]],honey,10);
-    shape(head,[[.169,.187,.16,-.008],[.26,.193,.174,-.027],[.344,.171,.145,-.086],[.417,.118,.098,-.145],[.488,.026,.015,-.226]],blond,9);
-    for(const s of [-1,1]){
-      // Faceted temple locks and a high, angled fringe.
-      const temple=shape(head,[[.124,.034,.022,.045],[.249,.147,.052,-.04],[.31,.118,.044,-.126],[.392,.004,.006,-.292]],blond,6);
-      temple.position.z=s*.129;
-      const side=shape(head,[[.207,.072,.031,.069],[.278,.111,.052,.051],[.38,.082,.041,-.022],[.478,.008,.005,-.139]],shine,6);
-      side.position.z=s*.087;
-      const tuft=shape(head,[[.141,.06,.041,-.107],[.216,.086,.041,-.138],[.276,.025,.019,-.234],[.302,.002,.003,-.298]],honey,6);
-      tuft.position.z=s*.114;
-      box(head,-.009,.048,s*.146,.061,.077,.037,light,.13);
-      box(head,-.014,.048,s*.166,.028,.04,.012,skin,.13);
-      box(head,-.01,.011,s*.167,.022,.021,.016,gold);
-      const eye=box(head,.151,.102,s*.075,.029,.032,.092,cream);
-      eye.rotation.y=s*.43;eye.rotation.x=s*.11;
-      box(head,.17,.10,s*.065,.018,.031,.022,black);
-      const browLine=box(head,.157,.137,s*.074,.032,.028,.117,brow);
-      browLine.rotation.x=s*.26;browLine.rotation.y=s*.44;
-      box(head,.111,.045,s*.113,.069,.012,.008,skin,.31).rotation.y=s*.41;
-    }
-    shape(head,[[.188,.068,.076,.1],[.296,.085,.083,.107],[.397,.063,.059,.084],[.514,.008,.007,-.022]],shine,7);
-    shape(head,[[.028,.035,.038,.165],[.054,.034,.025,.17],[.133,.008,.014,.154]],light,5);
-    box(head,.166,-.009,0,.023,.011,.109,brow,-.12);
-    box(head,.147,-.053,0,.041,.021,.106,skin,.11);
-    function segment(profile,color){const m=shape(root,profile,color);m.rotationQuaternion=new B.Quaternion();return m}
-    const limbs=[-1,1].map(s=>{
-      const thigh=segment([[0,.146],[.33,.173],[.82,.138],[1,.117]],suit);
-      const shin=segment([[0,.117],[.17,.14],[.57,.125],[.68,.1],[1,.075]],dark);
-      shape(shin,[[.08,.128],[.38,.147],[.62,.114]],suit);
-      shape(shin,[[.62,.113],[.69,.11],[1,.091]],ink);
-      shape(shin,[[.68,.114],[.745,.112]],gold);
-      const foot=node(root);
-      shape(foot,[[-.086,.195,.108,.06],[-.033,.192,.102,.06],[.012,.163,.097,.038],[.078,.102,.09]],black);
-      box(foot,.153,-.006,0,.068,.036,.19,bright);
-      const upper=segment([[-.1,.104],[.13,.137],[.55,.119],[.94,.089],[1,.079]],light);
-      shape(upper,[[-.2,.091],[.024,.151],[.31,.148]],suit);
-      shape(upper,[[.245,.155],[.335,.152]],bright);
-      const lower=segment([[-.09,.078],[.34,.116],[.93,.07]],skin);
-      shape(lower,[[.38,.12],[.87,.099],[1,.084]],ink);
-      shape(lower,[[.48,.121],[.57,.119]],gold);
-      shape(lower,[[.68,.114],[.92,.104]],bright);
-      const fist=node(root);
-      shape(fist,[[-.105,.087],[0,.129,.113],[.096,.108,.094],[.13,.073,.072]],black);
-      shape(fist,[[-.049,.126,.117],[.048,.137,.121],[.112,.112,.099],[.147,.08,.072]],suit);
-      box(fist,.07,.078,0,.106,.104,.173,bright,-.2);
-      box(fist,.074,-.026,-s*.082,.089,.109,.067,ink,.28);
-      return {s,thigh,shin,foot,upper,lower,fist};
-    });
+    const {limbs,animate}=Fighters.build(id,{root,body,head,belt,node,box,shape,segment});
     function connect(mesh,from,to){
       const v=to.subtract(from);mesh.position.copyFrom(from);mesh.scaling.y=v.length();
       B.Quaternion.FromUnitVectorsToRef(B.Axis.Y,v.normalize(),mesh.rotationQuaternion);
     }
     const mix=V.Lerp;
-    return (p,t,home,elapsed)=>{
+    function update(p,t,elapsed){
       const clip=Combat.clip(p),act=p.action;
-      const f=act?act.age/act.total:0, wave=Math.sin(t*4.5+index*2), stride=Math.sin(t*12);
+      const f=act?act.age/act.total:0, wave=Math.sin(t*beat+index*2), stride=Math.sin(t*(beat+7.5));
       const phase=act?.hit?Math.min(1,act.age/act.hit.start):0;
       const punch=clip==='throw'&&!act?(p.grab?1:p.stun/20):act?.hit?Math.min(1,phase**2*1.2,Math.max(0,(act.total-act.age)/act.hit.total*2.5)**2):0;
       const step=clip==='step';
@@ -289,12 +232,36 @@ function buildStage(canvas) {
       root.rotation.x=step?Math.sin(f*Math.PI)*.19*(index?1:-1):0;
       root.rotation.y=-Math.atan2(p.axis[1],p.axis[0]);
       shadow.position.set(p.x,.006,p.z);shadow.rotation.y=root.rotation.y;
-      const hip=.84+.021*wave-(low?.448:0)+(walk?.047*Math.abs(stride):0)-fall*.66;
+      const relaxed=!down && !jump && !low && !swing && !hit && clip!=='launched';
+      const rhythm=relaxed ? (1-punch)*wave : 0;
+      const sway=id==='tala' ? .136*rhythm : id==='rook' ? .048*rhythm : 0;
+      const bounce=id==='tala' || id==='vesper' ? .047 : id==='rivet' ? .009 : .021;
+      const hip=(low?.392:base)+bounce*rhythm+(walk?.047*Math.abs(stride):0)-fall*(base-.18);
       const bend=lean-(low?.62:.088)-(kick?-.25:clip==='shoulder'?.62:.17)*punch;
       body.scaling.y=low?.87:1;
-      body.position.set(-.075+.115*punch,hip,0);belt.position.copyFrom(body.position);
+      body.position.set(-.075+.115*punch+sway,hip,0);belt.position.copyFrom(body.position);
       body.rotation.set(0,.48-(punch*.47)*(act?.hit?.key.endsWith('2')?1:-1),bend);
       head.rotation.set(0,-.48+.33*(index?-1:1),-.01);
+      if(relaxed){
+        // Styles change the wind-up and guard, never the combat clock.
+        if(id==='tala'){
+          body.rotation.y+=.33*rhythm;
+          body.rotation.z+=kick?.34*punch:-.16+.14*rhythm;
+        }else if(id==='rook'){
+          body.rotation.z-=.2+.15*punch;
+          body.rotation.y-=.25;
+        }else if(id==='rivet'){
+          body.rotation.y*=.51;
+          body.position.x+=.092*punch;
+        }else if(id==='vesper'){
+          body.rotation.z+=kick?.29*punch:.09;
+          body.rotation.y+=.18;
+        }else if(id==='fenn'){
+          body.rotation.y+=.28-.65*punch;
+          head.rotation.y-=.18;
+        }
+      }
+      animate?.(wave,punch,fall);
       if(clip==='roll') body.rotation.x=(f-2/3)*Math.PI*6;
       body.computeWorldMatrix(true);
       const inv=root.computeWorldMatrix(true).clone().invert();
@@ -302,15 +269,25 @@ function buildStage(canvas) {
       for(const {s,thigh,shin,foot,upper,lower,fist} of limbs){
         const front=s===-1,side=front?1:-1;
         const leg=kick && (clip.includes('Left')===front),power=leg?punch:0;
-        const start=vec(-.08+fall*.18,hip,s*.101);
+        const start=vec(-.08+fall*.18+sway,hip,s*.101);
         const strideX=walk?stride*.29:0;
-        let ankle=vec(side*(.39+strideX)-.07,.087+(walk?.14*Math.max(0,Math.cos(t*12)*side):0)+(jump?(front?.38:.21):0),s*.183);
+        let ankle=vec(side*(stance+strideX)-.07,.087+(walk?.14*Math.max(0,Math.cos(t*(beat+7.5))*side):0)+(jump?(front?.38:.21):0),s*.183);
         let knee=vec(side*.29+.11+strideX*side*.59,hip*.55+.036+(jump?.21:0),s*.176);
         if(low)knee.set(side*.34+.184,.34,s*.243);
+        if(relaxed && !walk && front && id==='vesper'){
+          const chamber=.10+.063*rhythm;
+          knee.y+=chamber;knee.x+=.091;ankle.y+=chamber;ankle.x-=.122;
+        }
+        if(relaxed && id==='tala')knee.x+=sway*.62;
         if(power){
           const height=clip.startsWith('low')?.24:clip.startsWith('high')?1.48:1.02;
           knee=mix(knee,vec(.501,hip+(height-hip)*.54+.092,s*.12),power);
           ankle=mix(ankle,vec(1.04,height,s*.093),power);
+        }
+        if(power && (id==='tala'||id==='fenn')){
+          // Circular kicks arc out of the sagittal plane before impact.
+          const arc=Math.sin(power*Math.PI);
+          knee.z+=s*arc*.27;ankle.z+=s*arc*.45;knee.y+=arc*.13;
         }
         const flat=fall||(clip==='launched'?Math.sin(f*Math.PI):0);
         if(flat){
@@ -318,11 +295,27 @@ function buildStage(canvas) {
         }
         foot.position.copyFrom(ankle);foot.rotation.set(0,s*.22,power*.72);
         connect(thigh,start,knee);connect(shin,knee,ankle);
-        const shoulder=V.TransformCoordinates(vec(.0,.454,s*.286),local);
+        const shoulder=V.TransformCoordinates(vec(.0,.454,s*width),local);
         const striking=!kick && (grab||clip==='hammer'||clip==='shoulder'||(clip.endsWith('Jab')===front));
         const strength=striking&&!guard?punch:0;
         let hand=vec(front?.571:.352,hip+(front?.509:.497)+wave*.036,s*.196);
         let elbow=vec(front?.241:-.025,hip+.194,s*.345);
+        if(id==='tala'){
+          hand.set((front?.62:.09)+sway,hip+(front?.375:.62)+side*rhythm*.14,s*.262);
+          elbow.set((front?.25:-.155)+sway,hip+.24+side*.098*rhythm,s*.35);
+        }else if(id==='rivet'){
+          hand.set(front?.53:.36,hip+.59+rhythm*.015,s*.231);
+          elbow.set(.083,hip+.158,s*.374);
+        }else if(id==='rook'){
+          hand.set(front?.676:.498,hip+.31+rhythm*.048,s*.285);
+          elbow.set(.253,hip+.161,s*.47);
+        }else if(id==='vesper'){
+          hand.set(front?.45:.294,hip+.606+rhythm*.032,s*.154);
+          elbow.set(front?.222:.094,hip+.178,s*.229);
+        }else if(id==='fenn'){
+          hand.set(front?.67:.162,hip+(front?.493:.18)+side*rhythm*.05,s*.209);
+          elbow.set(front?.344:-.16,hip+.187,s*.31);
+        }
         if(step) {hand.z+=Math.sin(f*Math.PI)*.15;elbow.z+=Math.sin(f*Math.PI)*.12}
         if(guard){hand.set(.345,hip+.612,s*.152);elbow.set(.254,hip+.258,s*.23)}
         if(swing){hand.set(.13,hip+1.04,s*.38);elbow.set(.01,hip+.69,s*.48)}
@@ -331,17 +324,29 @@ function buildStage(canvas) {
           hand=mix(hand,vec(grab?.73:1.093,y,s*(grab?.22:.085)),strength);
           elbow=mix(elbow,mix(shoulder,hand,.52).add(vec(0,-.05,s*.055)),strength);
         }
+        if(strength && !grab && id==='rook')elbow.z+=s*.23*Math.sin(strength*Math.PI);
+        if(strength && !grab && id==='rivet')elbow.y+=.11*strength;
         if(clip==='shoulder')hand=mix(hand,vec(.21,.81,s*.27),punch);
         if(flat||hit){
           const k=flat||hit;
           hand=mix(hand,vec(-.54,hip+.02,s*.315),k);elbow=mix(elbow,vec(-.338,hip+.083,s*.36),k);
         }
         connect(upper,shoulder,elbow);connect(lower,elbow,hand);
-        fist.position.copyFrom(hand);fist.rotation.z=-.44-.92*strength;
+        fist.position.copyFrom(hand);
+        fist.rotation.z=(id==='fenn' && front ? .04 : -.44)-(id==='rook'?.47:.92)*strength;
       }
-    };
+    }
+    return {id,update,dispose:()=>root.dispose()};
   }
-  const actors=[rig(0),rig(1)];
+  const actors=[];
+  function select(pair){
+    pair.forEach((profile,i)=>{
+      if(actors[i]?.id===profile.id)return;
+      const next=rig(i,profile);
+      actors[i]?.dispose();
+      actors[i]=next;
+    });
+  }
   let yaw=0;
   function render(match,t,home,stageWidth=1){
     const [a,b]=match.fighters,mid=vec((a.x+b.x)*.5,0,(a.z+b.z)*.5);
@@ -359,7 +364,7 @@ function buildStage(canvas) {
     const height=home?1.202:1.03+.48*lift;
     camera.position.set(mid.x+Math.sin(yaw)*dist,1.34+Math.max(0,dist-5)*.17,mid.z-Math.cos(yaw)*dist);
     camera.setTarget(vec(mid.x,height,mid.z));
-    actors.forEach((update,i)=>update(match.fighters[i],t,home,180-match.wait));
+    actors.forEach((actor,i)=>actor.update(match.fighters[i],t,180-match.wait));
     scene.render();
   }
   // The touch layout can resize the stage independently of the window.
@@ -368,5 +373,5 @@ function buildStage(canvas) {
     const viewport=camera.viewport.toGlobal(canvas.clientWidth,canvas.clientHeight);
     return V.Project(vec(x,y,z),B.Matrix.Identity(),scene.getTransformMatrix(),viewport);
   }
-  return {render,engine,scene,camera,project};
+  return {render,engine,scene,camera,project,select};
 }

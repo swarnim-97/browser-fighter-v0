@@ -6,6 +6,30 @@ const Game=(()=>{
   const players=[...document.querySelectorAll('.player')];
   let state='home',guide=false,match=new Combat.Match(),stage,time=0;
   let last=performance.now(),bank=0;
+  const pickers=[$('p1Pick'),$('cpuPick')];
+  const choices=[0,2]; // Preserve the two chosen fighters through rounds and rematches.
+  function updateLineup(){
+    const pair=choices.map(n=>Fighters.roster[n]);
+    stage.select(pair);
+    pair.forEach(({id,name,style},side)=>{
+      const picker=pickers[side];
+      picker.dataset.fighter=id;
+      picker.querySelector('strong').textContent=name;
+      picker.querySelector('.styleName').textContent=style;
+      picker.querySelectorAll('.slots i').forEach((slot,i)=>slot.classList.toggle('selected',choices[side]===i));
+      players[side].querySelector('.name span').textContent=(side?'CPU · ':'P1 · ')+name;
+    });
+  }
+  function choose(side,step){
+    if(state!=='home'||guide)return;
+    const count=Fighters.roster.length;
+    const next=(choices[side]+step+count)%count;
+    // A pick of the other fighter exchanges sides, so both remain distinct.
+    if(choices[1-side]===next) choices[1-side]=choices[side];
+    choices[side]=next;
+    updateLineup();
+    mixer.play('ui');
+  }
   const notes=['',''],expires=[0,0];
   function clear(){
     held.clear();pressed.clear();touch.clear();match.fighters.forEach(Combat.clearInput);
@@ -71,7 +95,11 @@ const Game=(()=>{
     if(guide && ['ArrowUp','ArrowDown','PageUp','PageDown','Space','Home','End'].includes(k))return;
     if(![...Combat.layouts[0],'Enter','Escape','KeyH','KeyM','KeyV','Minus','Equal','Space'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
-    if(k==='Enter')activate();
+    if(state==='home'&&!guide&&k.startsWith('Arrow')){
+      const side=(k==='ArrowLeft'||k==='ArrowRight')?0:1;
+      choose(side,k==='ArrowRight'||k==='ArrowDown'?1:-1);
+    }
+    else if(k==='Enter')activate();
     else if(k==='Space' && e.target instanceof HTMLButtonElement)e.target.click();
     else if(k==='Escape')pause();
     else if(k==='KeyM')toggleGuide();
@@ -151,7 +179,13 @@ const Game=(()=>{
       $('sparks').append(s);
     }
     new ResizeObserver(()=>paintDojo($('sky'))).observe($('sky'));
-    stage=buildStage($('arena'));refresh();requestAnimationFrame(frame);
+    stage=buildStage($('arena'));
+    pickers.forEach((picker,side)=>{
+      const slots=picker.querySelector('.slots');
+      for(const fighter of Fighters.roster)slots.append(document.createElement('i'));
+      for(const button of picker.querySelectorAll('button'))button.onclick=()=>choose(side,Number(button.dataset.step));
+    });
+    updateLineup();refresh();requestAnimationFrame(frame);
   }
   try{setup()}catch(e){show('error',true);$('error').textContent='Unable to start the dojo. Check Chrome WebGL support. '+e.message;throw e}
   return {get match(){return match},get state(){return state},get guide(){return guide},stage,mixer,tick,hud};

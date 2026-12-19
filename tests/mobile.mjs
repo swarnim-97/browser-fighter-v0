@@ -26,9 +26,40 @@ export async function testMobile({send,js,check,ready,snap,url}) {
   await resize(portrait);
   await send('Page.navigate',{url:url+'?touch-test'});
   await ready("typeof Game!=='undefined' && Game.stage?.scene.getFrameId()>2 && document.querySelector('main.touch.home')!==null");
+  async function pickerLayout() {
+    const {width,height}=await js('({width:innerWidth,height:innerHeight})');
+    for(const selector of ['#p1Pick button:first-child','#p1Pick button:last-child','#cpuPick button:first-child','#cpuPick button:last-child','#play']){
+      const r=await bounds(selector);
+      if(r.width<39 || r.height<39 || r.left<0 || r.right>width+1 || r.bottom>height+1)
+        throw Error('Picker target off screen '+selector+' '+JSON.stringify(r));
+      await check(element(selector)+'.contains(document.elementFromPoint('+(r.x+r.width/2)+','+(r.y+r.height/2)+'))');
+    }
+    await check("[...document.querySelectorAll('.identity')].every(el=>el.scrollWidth<=el.clientWidth+1)");
+  }
+  await pickerLayout();
+  await tap('#p1Pick button:last-child');
+  await tap('#cpuPick button:last-child');
+  await check("p1Pick.dataset.fighter==='tala' && cpuPick.dataset.fighter==='vesper'");
   await snap('touch-home');
+  await resize(landscape);
+  await pickerLayout();
+  await tap('#p1Pick button:last-child');
+  await tap('#cpuPick button:first-child');
+  await check("p1Pick.dataset.fighter==='vesper' && cpuPick.dataset.fighter==='rivet'");
+  await snap('touch-roster-wide');
+  for(const size of [{width:320,height:568},{width:568,height:320},{width:852,height:305},portrait]){
+    await resize(size);
+    await pickerLayout();
+  }
+  await tap('#p1Pick button:last-child');
+  await tap('#cpuPick button:first-child');
+  await check("p1Pick.dataset.fighter==='rook' && cpuPick.dataset.fighter==='tala'");
+  console.log('PASS: portrait and landscape roster controls, side exchange and selection across rotation');
+
   await tap('#play');
   await ready("Game.state==='fight' && Game.match.tick>0 && Game.mixer.playing");
+  const lineup="document.querySelector('.red .name').textContent.includes('Rook') && document.querySelector('.blue .name').textContent.includes('Tala') && !!Game.stage.scene.getTransformNodeByName('fighter-0-rook') && !!Game.stage.scene.getTransformNodeByName('fighter-1-tala')";
+  await check(lineup);
   await check("getComputedStyle(document.querySelector('footer')).display==='none'");
   async function layout() {
     const {width,height}=await js('({width:innerWidth,height:innerHeight})');
@@ -121,6 +152,7 @@ export async function testMobile({send,js,check,ready,snap,url}) {
   await js('Game.match.wins=[1,0];Game.match.fighters[1].hp=0;true');await tick(181);
   await check("Game.state==='result' && touchControls.hidden");await tap('#again');
   await check("Game.state==='fight' && Game.match.round===1 && !touchControls.hidden");
+  await check(lineup);
   await tap('#pause');await tap('#home');await check("Game.state==='home' && touchControls.hidden");
   console.log('PASS: all four attacks, diagonals, crouch, dash, step, jump, low damage, throw, string, blur, results and touch rematch');
 }

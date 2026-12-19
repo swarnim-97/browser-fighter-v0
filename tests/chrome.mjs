@@ -70,10 +70,60 @@ try{
   console.log('Scene:',await js("document.querySelector('#error')?.textContent || Game.stage.scene.meshes.length"),errors);
   await check("Game.state==='home' && Game.stage.scene.getFrameId()>1");
   await snap('home');
+  // Collect the actual rendered mesh counts, not just the picker text.
+  const sceneSize=()=>js('[Game.stage.scene.meshes.length,Game.stage.scene.transformNodes.length]');
+  const baseline=await sceneSize();
+  const selection=async(left,right)=>{
+    await check(`p1Pick.dataset.fighter==='${left}' && cpuPick.dataset.fighter==='${right}' &&
+      !!Game.stage.scene.getTransformNodeByName('fighter-0-${left}') &&
+      !!Game.stage.scene.getTransformNodeByName('fighter-1-${right}') &&
+      Game.stage.scene.transformNodes.filter(n=>n.name.startsWith('fighter-')).length===2`);
+    const frame=await js('Game.stage.scene.getFrameId()');
+    await ready('Game.stage.scene.getFrameId()>'+frame);
+  };
+  await selection('flint','rivet');
+  await tap('ArrowRight');await tap('ArrowDown');
+  await selection('tala','vesper');await snap('roster-tala-vesper');
+  await tap('ArrowLeft');await tap('ArrowUp');
+  await selection('flint','rivet');
+  await tap('ArrowLeft');await tap('ArrowDown');await tap('ArrowDown');
+  await selection('fenn','rook');await snap('roster-fenn-rook');
+  await tap('ArrowRight');await tap('ArrowUp');await tap('ArrowUp');
+  await selection('flint','rivet');
+  const ids=['flint','tala','rivet','vesper','rook','fenn'];
+  const poses=new Set();
+  for(const id of ids){
+    // Run an isolated kick through the normal collision and pose pipeline.
+    const stance=await js(`(()=>{
+      const model=Game.stage.scene.getTransformNodeByName('fighter-0-${id}');
+      const bout=new Combat.Match(false);
+      bout.fighters[0].x=-.5;bout.fighters[1].x=.5;
+      const joints=model.getChildTransformNodes(true);
+      const pose=()=>joints.map(n=>n.position.asArray().map(x=>x.toFixed(3)).join(',')).join('|');
+      Game.stage.render(bout,0,false);
+      const idle=pose();
+      for(let i=0;i<17;i++)bout.step(i===0?{press:'4'}:{},{y:-1});
+      Game.stage.render(bout,.28,false);
+      if(bout.fighters[1].hp!==126 || pose()===idle || pose().includes('NaN'))throw Error('Kick failed for ${id}');
+      return idle;
+    })()`);
+    poses.add(stance);
+    await tap('ArrowRight');
+    if(id==='tala')await selection('rivet','tala');
+  }
+  if(poses.size!==ids.length)throw Error('Each fighter needs a distinct starting stance');
+  await tap('ArrowDown');
+  await selection('flint','rivet');
+  if(String(baseline)!==String(await sceneSize()))throw Error('Switching fighters leaked meshes or nodes');
+  await tap('ArrowLeft');await tap('ArrowDown');
+  await selection('fenn','vesper');
+  console.log('PASS: six desktop fighters, side exchange, wraparound and stable rig count');
+
   console.log('Browser combat assertions:',await js(readFileSync(join(here,'check.js'),'utf8')+'\ncheckCombat(Combat)'));
   await check("getComputedStyle(document.querySelector('#touchControls')).display==='none'");
   await tap('Enter');
   await ready("Game.state==='fight' && Game.match.tick>0 && Game.mixer.playing && Game.mixer.ctx.state==='running'");
+  await check("document.querySelector('.red .name').textContent.includes('Fenn') && document.querySelector('.blue .name').textContent.includes('Vesper')");
   await js('while(Game.match.tick<56)Game.tick()');await sleep(220);await snap('fight');
   await js("Game.match.reset();Game.match.fighters[0].x=0;Game.match.fighters[1].x=1");
   await tap('KeyA');await js("for(let i=0;i<14;i++)Game.tick()");
@@ -102,10 +152,12 @@ try{
   await key('ArrowRight','keyUp');await tap('Escape');await check("Game.state==='fight'");
   await js("Game.match.round=1;Game.match.wins=[0,0];Game.match.tick=3599;Game.match.fighters[1].hp=1;Game.tick();for(let i=0;i<180;i++)Game.tick()");
   await check("Game.match.round===2 && Game.match.wins[0]===1");
+  await selection('fenn','vesper');
   await js("Game.match.fighters[1].hp=0;Game.tick();for(let i=0;i<180;i++)Game.tick()");
   await check("Game.state==='result' && outcome.textContent==='You win'");
   await snap('result');
   await tap('Enter');await check("Game.state==='fight' && Game.match.round===1 && !Game.match.wins.some(Boolean)");
+  await selection('fenn','vesper');
   await check(`(()=>{
     let i=0,seed=336;Game.match.rng=Game.match.bot.rng=()=>((seed=seed*16807%2147483647)/2147483647);
     while(Game.state==='fight'&&i++<23000)Game.tick();
